@@ -1,0 +1,53 @@
+spec ICE =
+    BFO_FOL
+then
+    preds information_content_entity: Entity;
+          is_about: Entity * Entity
+          pred is_about_at: Entity * Entity * Entity
+
+    %% Information Content Entity axiom
+    forall x: Entity . 
+        (generically_dependent_continuant(x) /\ 
+            exists e: Entity . is_about(x, e)) => 
+        information_content_entity(x)
+end
+
+spec ICE_aboutness_persistence =
+    ICE
+then
+    pred is_about_at: Entity * Entity * Entity
+
+    forall x, e: Entity .
+        is_about(x, e) <=> 
+            exists t: Entity . 
+                (temporal_region(t) /\ exists_at(x, t) /\ is_about_at(x, e, t))
+
+    %% Axiom: Aboutness Persistence
+    forall i, e: Entity .
+        is_about(i, e) =>
+            forall t: Entity .
+                exists_at(i, t) => is_about_at(i, e, t)
+    
+end
+
+spec desriptive-ice = ICE
+then
+    pred descriptive_information_content_entity: Entity
+         describes: Entity * Entity
+
+    %% Axiom: describes is bidirectional with DICE
+    forall x, y, t: Entity .
+        describes(x, y, t) <=>
+            (descriptive_information_content_entity(x) /\
+             is_about_at(x, y, t) /\
+             temporal_region(t) /\
+             exists_at(x, t))
+
+    %% Axiom: DICE is defined as ICE that describes something
+    forall x: Entity .
+        descriptive_information_content_entity(x) <=>
+            (information_content_entity(x) /\
+             exists y: Entity . describes(x, y))
+
+end
+    

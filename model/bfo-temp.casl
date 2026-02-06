@@ -1,0 +1,234 @@
+spec BFO_FOL =
+
+sorts Entity
+
+
+preds continuant: Entity;
+      independent_continuant: Entity;
+      material_entity: Entity;
+      generically_dependent_continuant: Entity;
+      specifically_dependent_continuant: Entity;
+      occurrent: Entity;
+      process: Entity;
+      process_boundary: Entity;
+      temporal_region: Entity;
+      zero_dimensional_temporal_region: Entity;
+      one_dimensional_temporal_region: Entity;
+      spatiotemporal_region: Entity;
+      
+      continuant_part_of_at: Entity * Entity * Entity;
+      proper_continuant_part_of_at: Entity * Entity * Entity;
+      continuant_overlap_at: Entity * Entity * Entity;
+      
+      occurrent_part_of: Entity * Entity;
+      proper_occurrent_part_of: Entity * Entity;
+      occurrent_overlap: Entity * Entity;
+      
+      exists_at: Entity * Entity;
+      generically_depends_on_at: Entity * Entity * Entity;
+      specifically_depends_on_at: Entity * Entity * Entity;
+      concretizes_at: Entity * Entity * Entity;
+
+      particular: Entity;
+      universal: Entity;
+      instanceOf: Entity * Entity * Entity
+
+ops  temporalRegion: Entity;
+     materialEntity: Entity;
+     oneDimensionalTemporalRegion: Entity
+
+%% existence and instantiation
+
+%% Particulars exist at some time
+forall p: Entity . particular(p) => (exists t: Entity . exists_at(p, t))
+
+%% Every universal is instantiated at least once
+forall u: Entity . universal(u) => (exists p, t: Entity . instanceOf(p, u, t)) 
+
+%% exists-at is dissective on first argument when it is a continuant
+forall p, q, r: Entity . (exists_at(p, q) /\ continuant_part_of_at(r, p, q)) => exists_at(r, q) 
+
+%% instance-of is dissective on third argument, a temporal region
+%% (temporalPartOf(s,r) rendered using occurrent_part_of(s,r) since temporal regions are occurrents) not right
+forall p, q, r, s: Entity .
+  (instanceOf(p, q, r) /\ occurrent_part_of(s, r)) =>
+    instanceOf(p, q, s) ;
+
+%% Relata of exists-at are particulars.
+forall i, t: Entity .
+  exists_at(i, t) =>
+    (particular(i) /\ particular(t) /\ instanceOf(t, temporalRegion, t)) 
+
+%% Relata of instance-of are particular, universal, temporal-region.
+forall i, u, t: Entity .
+  instanceOf(i, u, t) =>
+    (particular(i) /\ universal(u) /\ instanceOf(t, temporalRegion, t)) 
+
+%% There is always something that exists
+forall t: Entity .
+  instanceOf(t, temporalRegion, t) =>
+    (exists u, i: Entity .
+      (not (i = t) /\ universal(u) /\ particular(i) /\ instanceOf(i, u, t))) 
+
+%% if m is a material entity, then there is some one-dimensional temporal region during which m exists
+forall m: Entity .
+  (exists t: Entity . instanceOf(m, materialEntity, t)) =>
+    (exists t: Entity .
+      (instanceOf(t, oneDimensionalTemporalRegion, t) /\ exists_at(m, t))) 
+
+%% If you exist you instantiate a universal and vice-versa
+forall a, t: Entity .
+  ((exists u: Entity .
+      (universal(u) /\ instanceOf(a, u, t) /\ instanceOf(t, temporalRegion, t)))
+   <=>
+   (particular(a) /\ instanceOf(t, temporalRegion, t) /\ exists_at(a, t)))
+
+
+%% Continuant hierarchy
+forall x: Entity . continuant(x) => true
+
+forall x: Entity . independent_continuant(x) => continuant(x)
+
+forall x: Entity . material_entity(x) => independent_continuant(x)
+
+forall x: Entity . generically_dependent_continuant(x) => continuant(x)
+
+forall x: Entity . specifically_dependent_continuant(x) => continuant(x)
+
+%% Occurrent hierarchy
+forall x: Entity . occurrent(x) => true
+
+forall x: Entity . process(x) => occurrent(x)
+
+forall x: Entity . process_boundary(x) => occurrent(x)
+
+forall x: Entity . temporal_region(x) => occurrent(x)
+
+forall x: Entity . zero_dimensional_temporal_region(x) => temporal_region(x)
+
+forall x: Entity . one_dimensional_temporal_region(x) => temporal_region(x)
+
+forall x: Entity . spatiotemporal_region(x) => occurrent(x)
+
+%% Disjointness axioms
+forall x: Entity . (continuant(x) \/ occurrent(x))
+
+forall x: Entity . not (continuant(x) /\ occurrent(x))
+
+forall x: Entity . independent_continuant(x) => 
+    (not generically_dependent_continuant(x) /\ not specifically_dependent_continuant(x))
+
+forall x: Entity . generically_dependent_continuant(x) => 
+    (not independent_continuant(x) /\ not specifically_dependent_continuant(x))
+
+forall x: Entity . specifically_dependent_continuant(x) => 
+    (not generically_dependent_continuant(x) /\ not independent_continuant(x))
+
+forall x: Entity . process(x) => 
+    (not process_boundary(x) /\ not temporal_region(x) /\ not spatiotemporal_region(x))
+
+forall x: Entity . process_boundary(x) => 
+    (not process(x) /\ not temporal_region(x) /\ not spatiotemporal_region(x))
+
+forall x: Entity . temporal_region(x) => 
+    (not process_boundary(x) /\ not process(x) /\ not spatiotemporal_region(x))
+
+forall x: Entity . spatiotemporal_region(x) => 
+    (not process_boundary(x) /\ not temporal_region(x) /\ not process(x))
+
+%% Continuant parthood axioms
+forall x, y, t: Entity . 
+    proper_continuant_part_of_at(x, y, t) <=> 
+        (continuant_part_of_at(x, y, t) /\ not x = y)
+
+forall x, y, t: Entity . 
+    continuant_part_of_at(x, y, t) => 
+        (continuant(x) /\ continuant(y) /\ temporal_region(t))
+
+forall x, t: Entity . 
+    (continuant(x) /\ exists_at(x, t)) => continuant_part_of_at(x, x, t)
+
+forall x, y, t: Entity . 
+    (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, x, t)) => x = y
+
+forall x, y, z, t: Entity . 
+    (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, z, t)) => 
+        continuant_part_of_at(x, z, t)
+
+forall x, y, t: Entity . 
+    continuant_overlap_at(x, y, t) => 
+        (exists z: Entity . 
+            forall w: Entity . 
+                continuant_part_of_at(w, z, t) <=> 
+                    (continuant_part_of_at(w, x, t) /\ continuant_part_of_at(w, y, t)))
+
+forall x, y, t: Entity . 
+    continuant_overlap_at(x, y, t) => 
+        (exists z: Entity . 
+            (continuant_overlap_at(z, x, t) /\ continuant_overlap_at(z, y, t) /\ 
+                forall w: Entity . 
+                    (continuant_overlap_at(w, x, t) /\ continuant_overlap_at(w, y, t)) => w = z))
+
+%% Occurrent parthood axioms
+forall x, y: Entity . 
+    proper_occurrent_part_of(x, y) <=> (occurrent_part_of(x, y) /\ not x = y)
+
+forall x, y: Entity . 
+    occurrent_part_of(x, y) => (occurrent(x) /\ occurrent(y))
+
+forall x, t: Entity . 
+    (temporal_region(t) /\ exists_at(x, t) /\ occurrent(x)) => occurrent_part_of(x, x)
+
+forall x, y: Entity . 
+    (occurrent_part_of(x, y) /\ occurrent_part_of(y, x)) => x = y
+
+forall x, y, z: Entity . 
+    (occurrent_part_of(x, y) /\ occurrent_part_of(y, z)) => occurrent_part_of(x, z)
+
+forall x, y: Entity . 
+    proper_occurrent_part_of(x, y) => 
+        (exists z: Entity . 
+            (proper_occurrent_part_of(z, y) /\ not occurrent_overlap(z, x)))
+
+forall x, y: Entity . 
+    occurrent_overlap(x, y) => 
+        (exists z: Entity . 
+            forall w: Entity . 
+                occurrent_part_of(w, z) <=> 
+                    (occurrent_part_of(w, x) /\ occurrent_part_of(w, y)))
+
+%% Existence axioms
+forall x, t: Entity . 
+    exists_at(x, t) => 
+        (true /\ temporal_region(t) /\ (true <=> temporal_region(t)))
+
+forall x, t: Entity . exists_at(x, t) => temporal_region(t)
+
+%% Generic dependence axioms
+forall x, y: Entity . 
+    ((exists t: Entity . 
+        (temporal_region(t) /\ generically_dependent_continuant(x) /\ 
+            generically_depends_on_at(x, y, t))) => 
+                forall t1: Entity . 
+                    ((temporal_region(t1) /\ exists_at(x, t1)) => 
+                        exists z: Entity . generically_depends_on_at(x, z, t1)))
+
+forall x: Entity . 
+    generically_dependent_continuant(x) <=> 
+        (continuant(x) /\ 
+            exists y, t: Entity . 
+                (independent_continuant(y) /\ temporal_region(t) /\ 
+                    generically_depends_on_at(x, y, t)))
+
+forall x, y, t: Entity . 
+    (temporal_region(t) /\ generically_depends_on_at(x, y, t)) => 
+        (exists z: Entity . 
+            (concretizes_at(z, x, t) /\ specifically_depends_on_at(z, y, t)))
+
+forall x: Entity . 
+    process(x) => 
+        (exists z, t: Entity . 
+            (temporal_region(t) /\ material_entity(z) /\ 
+                specifically_depends_on_at(x, z, t)))
+
+end

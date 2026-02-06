@@ -1,0 +1,1 @@
+docker run -d -p 8011:8011 --mount type=bind,source="C:\Users\ans83\git\Onto4Collection\model\hets_data",target=/data/ --name="hets_docker_container" --rm spechub2/hets:latest
