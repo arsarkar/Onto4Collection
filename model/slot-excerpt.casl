@@ -1,0 +1,208 @@
+
+%% information slot    
+spec islot = 
+     ICE
+then
+    preds slot_of: Entity * Entity;
+          fills: Entity * Entity;
+          information_slot: Entity
+
+    %% 'slot of' relates a slot (of type GDC) to its owner (of type ICE) (definition)
+    forall s, x: Entity .
+        slot_of(s, x) => generically_dependent_continuant(s) /\ information_content_entity(x)
+    
+    %% information slot (definition) - a GDC which is slot of some information content entity
+    pred information_slot: Entity
+    forall s: Entity .
+        information_slot(s) <=> generically_dependent_continuant(s) /\ 
+                                exists x: Entity .
+                                information_content_entity(x) /\ slot_of(s, x) 
+
+    %% fills relates a filler with the slot it fills (definition)
+    pred fills: Entity * Entity
+    forall x, s: Entity .
+        fills(x, s) => information_content_entity(x) /\ information_slot(s) 
+
+    %% information slots are disjoint with information content entity
+    forall x: Entity .
+        information_slot(x) => not (information_content_entity(x))
+
+    %% Only Slots are Filled
+    forall a, s: Entity .
+        fills(a, s) => exists b: Entity .
+                                slot_of(s, b) %implied
+
+    %% Slots cannot fill
+    forall a, s: Entity .
+        fills(a, s) => exists b: Entity .
+                        not (slot_of(a, b)) %implied
+
+    %% Slots don't have slots
+    forall a, s: Entity .
+        slot_of(s, a) => exists t: Entity .
+                    not (slot_of(t, s)) %implied
+
+    %% a slot cannot have more than one owner
+    forall a, b, s: Entity .
+        (slot_of(s, a) /\ slot_of(s, b)) => a = b       
+
+    %% every slot is filled by only one filler
+    forall a, b, s: Entity .
+        fills(a, s) /\ fills(b, s) => (a = b)   
+
+    %% no improper slot (slot cannot fill)
+    forall a, s: Entity .
+        slot_of(s,a) => not (fills(a,s))
+
+end
+
+spec improper_slot =
+        islot
+then
+    preds proper_slot_of : Entity * Entity;
+          improper_slot_of : Entity * Entity
+            
+    %% D1: Proper slot definition
+    forall s, a : Entity 
+    . proper_slot_of(s, a) <=> (slot_of(s, a) /\ not fills(a, s))
+    
+    %% D2: Improper slot definition
+    forall s, a : Entity 
+    . improper_slot_of(s, a) <=> (slot_of(s, a) /\ fills(a, s))
+    
+    %% A13: Every ICE has exactly one improper slot of each type
+    forall a : Entity 
+    . information_content_entity(a) => 
+        (exists s : Entity . improper_slot_of(s, a) /\ partof_slot(s))
+    
+    forall a : Entity 
+    . information_content_entity(a) => 
+        (exists t : Entity . improper_slot_of(t, a) /\ haspart_slot(t))
+    
+    forall a : Entity; s, t : Entity 
+    . improper_slot_of(s, a) /\ partof_slot(s) /\ 
+        improper_slot_of(t, a) /\ partof_slot(t) => s = t
+    
+    forall a : Entity; s, t : Entity 
+    . improper_slot_of(s, a) /\ haspart_slot(s) /\ 
+        improper_slot_of(t, a) /\ haspart_slot(t) => s = t
+    
+    %% A14: Partition of slots
+    forall s, a : Entity 
+    . slot_of(s, a) => (proper_slot_of(s, a) \/ improper_slot_of(s, a))
+    
+    forall s, a : Entity 
+    . not (proper_slot_of(s, a) /\ improper_slot_of(s, a))
+end
+
+%% information slot    
+spec islot-type = 
+     improper_slot and ICE_denotes
+
+then
+
+    preds instanceOf: Entity * Entity;
+          slotType: Entity;
+          PartOfSlot: Entity;
+          HasPartSlot: Entity;
+          has_continuant_part_of_at: Entity * Entity * Entity  
+
+    ops PartOfST, HasPartST: Entity
+
+    forall x, y, t: Entity . 
+    has_continuant_part_of_at(x, y, t) => 
+        (continuant(x) /\ continuant(y) /\ temporal_region(t))
+    
+    forall x, y, t: Entity . 
+    has_continuant_part_of_at(x, y, t) => continuant_part_of_at(y, x, t)
+
+    %% Typing only assigns slot-types to slots
+    forall s, st: Entity .
+    instanceOf(s, st) => (information_slot(s) /\ slotType(st))
+
+    %% Functional typing (at most one type per slot)
+    forall s, st, st': Entity .
+    (instanceOf(s, st) /\ instanceOf(s, st')) => st = st' 
+    
+    %% T3. Distinctness of key types
+    . not (PartOfST = HasPartST)
+
+    %% partOf(x,y) via PartOfST-typed slots
+    forall x, y, t: Entity .
+    continuant_part_of_at(x, y, t) <=> (exists a, b, s: Entity . (instanceOf(s, PartOfST) /\ slot_of(s, b) /\ fills(a, s) /\ denotes(a, x) /\ denotes(b, y)))
+
+    %% hasPart(x,y) via HasPartST-typed slots
+    forall x, y, t: Entity . has_continuant_part_of_at(x, y, t) <=> (exists a, b, s: Entity . (instanceOf(s, HasPartST) /\ slot_of(s, a) /\ fills(b, s) /\ denotes(a, x) /\
+        denotes(b, y)))
+
+    %% BA6_sameType (typed antisymmetry via mutual occupancy within one slot type)
+    forall a, b, s, t, st: Entity .
+    (slot_of(s, b) /\ fills(a, s) /\ instanceOf(s, st) /\
+    slot_of(t, a) /\ fills(b, t) /\ instanceOf(t, st))
+    => a = b 
+
+end
+
+spec islot-context = 
+     islot-type
+
+then
+
+    preds CoS: Entity * Entity * Entity;
+          hasContext: Entity * Entity ;  
+
+    %% contexualization holds between three information slots in the formation u = s o t
+    forall s, t, u: Entity . CoS(u, s, t) =>
+    (information_slot(u) /\ information_slot(s) /\ information_slot(t)) 
+    
+    %% a slot u has context s iff there exists a contextualisation u of some slot t by s.
+    forall u,s: Entity .
+    hasContext(u,s) <=> (information_slot(u) /\ information_slot(s) /\
+                        exists t: Entity . CoS(u,s,t)) ;
+
+    %% Contextualisation exists iff the bridge filler exists
+    forall s, t: Entity .
+    (exists a: Entity . fills(a,s) /\ slot_of(t,a)) <=> (exists u: Entity . CoS(u,s,t)) 
+
+    %% unicity of context: for every pair of contexualization, there is a unique context    
+    forall s,t,u,v: Entity . (CoS(u,s,t) /\ CoS(v,s,t)) => u = v
+
+    %% same owner: owner of the context is copied from left operand
+    forall u,s,t,a: Entity . (CoS(u,s,t) /\ slot_of(s,a)) => slot_of(u,a)
+
+    %% same filler (filler of the context is copied from the right operand)
+    forall u,s,t,a: Entity . (CoS(u,s,t) /\ fills(a,t)) => fills(a,u)
+
+    %% Filler Inheritance
+    forall u, s, t, a : Entity 
+    . CoS(u, s, t) /\ fills(a, t) => fills(a, u)
+    
+    %% Associativity (forward)
+    forall s, t, u, v, w : Entity 
+    . CoS(v, s, w) /\ CoS(w, t, u) => 
+        (exists x : Entity . (CoS(v, x, u) /\ CoS(x, s, t)))
+    
+    %% Associativity (backward)
+    forall s, t, u, v, x : Entity 
+    . CoS(v, x, u) /\ CoS(x, s, t) => 
+        (exists w : Entity . (CoS(v, s, w) /\ CoS(w, t, u)))
+    
+    %% Left Injectivity
+    forall s, t, u, v : Entity 
+    . CoS(v, s, t) /\ CoS(v, s, u) => t = u
+    
+    %% Right Injectivity (for improper slots)
+    forall s, t, u, v, a : Entity 
+    . CoS(v, t, s) /\ CoS(v, u, s) /\ improper_slot(s, a) => t = u
+    
+    %% Improper Slot as Right Identity
+    forall s, t, a : Entity 
+    . improper_slot(s, a) /\ fills(a, t) => 
+        (exists u : Entity . (CoS(u, t, s) /\ u = t))
+    
+    %% Improper Slot as Left Identity
+    forall s, t, a : Entity 
+    . improper_slot(s, a) /\ slot_of(t, a) =>
+        (exists u : Entity . (CoS(u, s, t) /\ u = t))
+
+end

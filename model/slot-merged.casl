@@ -421,6 +421,116 @@ then
     %% same filler (filler of the context is copied from the right operand)
     forall u,s,t,a: Entity . (CoS(u,s,t) /\ fills(a,t)) => fills(a,u)
 
+    %% Filler Inheritance
+    forall u, s, t, a : Entity 
+    . CoS(u, s, t) /\ fills(a, t) => fills(a, u)
+    
+    %% Associativity (forward)
+    forall s, t, u, v, w : Entity 
+    . CoS(v, s, w) /\ CoS(w, t, u) => 
+        (exists x : Entity . (CoS(v, x, u) /\ CoS(x, s, t)))
+    
+    %% Associativity (backward)
+    forall s, t, u, v, x : Entity 
+    . CoS(v, x, u) /\ CoS(x, s, t) => 
+        (exists w : Entity . (CoS(v, s, w) /\ CoS(w, t, u)))
+    
+    %% Left Injectivity
+    forall s, t, u, v : Entity 
+    . CoS(v, s, t) /\ CoS(v, s, u) => t = u
+    
+    %% Right Injectivity (for improper slots)
+    forall s, t, u, v, a : Entity 
+    . CoS(v, t, s) /\ CoS(v, u, s) /\ improper_slot(s, a) => t = u
+    
+    %% Improper Slot as Right Identity
+    forall s, t, a : Entity 
+    . improper_slot(s, a) /\ fills(a, t) => 
+        (exists u : Entity . (CoS(u, t, s) /\ u = t))
+    
+    %% Improper Slot as Left Identity
+    forall s, t, a : Entity 
+    . improper_slot(s, a) /\ slot_of(t, a) =>
+        (exists u : Entity . (CoS(u, s, t) /\ u = t))
+
 end
 
+spec MereologicalRelations =
+  Parthood
+then
+  preds proper_part_of_at : Entity * Entity * Entity;
+        overlap_at : Entity * Entity * Entity;
+        has_part_at : Entity * Entity * Entity
+        
+  %% D4: Proper parthood
+  forall x, y, t : Entity 
+  . proper_part_of_at(x, y, t) <=> 
+      (continuant_part_of_at(x, y, t) /\ 
+       not continuant_part_of_at(y, x, t))
+  
+  %% D5: Overlap
+  forall x, y, t : Entity 
+  . overlap_at(x, y, t) <=>
+      (exists z : Entity . 
+        (continuant_part_of_at(z, x, t) /\ 
+         continuant_part_of_at(z, y, t)))
+  
+  %% D6: Has-part
+  forall x, y, t : Entity 
+  . has_part_at(x, y, t) <=>
+      (exists a, b, s : Entity .
+        (haspart_slot(s) /\
+         slot_of(s, a) /\
+         fills(b, s) /\
+         denotes(a, x) /\
+         denotes(b, y) /\
+         temporal_region(t)))
+  
+  %% A29: Duality
+  forall x, y, t : Entity 
+  . continuant_part_of_at(x, y, t) <=> has_part_at(y, x, t)
+end
 
+spec TypedAntisymmetry =
+  MereologicalRelations
+then
+  %% A30: Same-type mutual occupancy implies identity (partof)
+  forall a, b, s, t : Entity 
+  . slot_of(s, b) /\ fills(a, s) /\ partof_slot(s) /\
+    slot_of(t, a) /\ fills(b, t) /\ partof_slot(t) => a = b
+  
+  %% A30: Same-type mutual occupancy implies identity (haspart)
+  forall a, b, s, t : Entity 
+  . slot_of(s, b) /\ fills(a, s) /\ haspart_slot(s) /\
+    slot_of(t, a) /\ fills(b, t) /\ haspart_slot(t) => a = b
+end
+
+spec MereologicalTheorems =
+  TypedAntisymmetry
+then
+  %% T1: Reflexivity
+  forall x, t : Entity 
+  . continuant(x) /\ temporal_region(t) /\ exists_at(x, t) =>
+      continuant_part_of_at(x, x, t)
+  
+  %% T2: Antisymmetry  
+  forall x, y, t : Entity 
+  . continuant_part_of_at(x, y, t) /\ 
+    continuant_part_of_at(y, x, t) => x = y
+  
+  %% T3: TRANSITIVITY (Main Theorem)
+  forall x, y, z, t : Entity 
+  . continuant_part_of_at(x, y, t) /\ 
+    continuant_part_of_at(y, z, t) =>
+      continuant_part_of_at(x, z, t)
+  
+  %% T4: Symmetric Contextualisation implies Identity (partof)
+  forall s, t, u, v : Entity 
+  . CoS(u, s, t) /\ CoS(v, t, s) /\ 
+    partof_slot(s) /\ partof_slot(t) => s = t
+  
+  %% T4: Symmetric Contextualisation implies Identity (haspart)
+  forall s, t, u, v : Entity 
+  . CoS(u, s, t) /\ CoS(v, t, s) /\ 
+    haspart_slot(s) /\ haspart_slot(t) => s = t
+end
