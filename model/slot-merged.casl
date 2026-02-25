@@ -299,8 +299,8 @@ then
         fills(a, s) /\ fills(b, s) => (a = b)   
 
     %% no improper slot (slot cannot fill)
-    forall a, s: Entity .
-        slot_of(s,a) => not (fills(a,s))
+    %% forall a, s: Entity .
+    %%    slot_of(s,a) => not (fills(a,s))
 
 end
 
@@ -460,7 +460,7 @@ spec MereologicalRelations =
 then
   preds proper_part_of_at : Entity * Entity * Entity;
         overlap_at : Entity * Entity * Entity;
-        has_part_at : Entity * Entity * Entity
+        has_continuant_part_at : Entity * Entity * Entity
         
   %% D4: Proper parthood
   forall x, y, t : Entity 
@@ -477,7 +477,7 @@ then
   
   %% D6: Has-part
   forall x, y, t : Entity 
-  . has_part_at(x, y, t) <=>
+  . has_continuant_part_at(x, y, t) <=>
       (exists a, b, s : Entity .
         (haspart_slot(s) /\
          slot_of(s, a) /\
@@ -488,7 +488,7 @@ then
   
   %% A29: Duality
   forall x, y, t : Entity 
-  . continuant_part_of_at(x, y, t) <=> has_part_at(y, x, t)
+  . continuant_part_of_at(x, y, t) <=> has_continuant_part_at(y, x, t)
 end
 
 spec TypedAntisymmetry =

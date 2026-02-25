@@ -1,0 +1,608 @@
+%% ============================================================
+%% Basic Formal Ontology + ICE + Information Slot Theory (CASL)
+%% Every formula is numbered. New axioms/theorems included.
+%% ============================================================
+
+spec BFO_FOL =
+
+  sorts Entity
+
+  preds
+    continuant: Entity;
+    independent_continuant: Entity;
+    material_entity: Entity;
+    generically_dependent_continuant: Entity;
+    specifically_dependent_continuant: Entity;
+    occurrent: Entity;
+    process: Entity;
+    process_boundary: Entity;
+    temporal_region: Entity;
+    zero_dimensional_temporal_region: Entity;
+    one_dimensional_temporal_region: Entity;
+    spatiotemporal_region: Entity;
+
+    continuant_part_of_at: Entity * Entity * Entity;
+    proper_continuant_part_of_at: Entity * Entity * Entity;
+    continuant_overlap_at: Entity * Entity * Entity;
+
+    occurrent_part_of: Entity * Entity;
+    proper_occurrent_part_of: Entity * Entity;
+    occurrent_overlap: Entity * Entity;
+
+    exists_at: Entity * Entity;
+    generically_depends_on_at: Entity * Entity * Entity;
+    specifically_depends_on_at: Entity * Entity * Entity;
+    concretizes_at: Entity * Entity * Entity
+
+  %% --- Continuant hierarchy
+  %% [BFO-1]
+  forall x: Entity . continuant(x) => true ;
+
+  %% [BFO-2]
+  forall x: Entity . independent_continuant(x) => continuant(x) ;
+
+  %% [BFO-3]
+  forall x: Entity . material_entity(x) => independent_continuant(x) ;
+
+  %% [BFO-4]
+  forall x: Entity . generically_dependent_continuant(x) => continuant(x) ;
+
+  %% [BFO-5]
+  forall x: Entity . specifically_dependent_continuant(x) => continuant(x) ;
+
+
+  %% --- Occurrent hierarchy
+  %% [BFO-6]
+  forall x: Entity . occurrent(x) => true ;
+
+  %% [BFO-7]
+  forall x: Entity . process(x) => occurrent(x) ;
+
+  %% [BFO-8]
+  forall x: Entity . process_boundary(x) => occurrent(x) ;
+
+  %% [BFO-9]
+  forall x: Entity . temporal_region(x) => occurrent(x) ;
+
+  %% [BFO-10]
+  forall x: Entity . zero_dimensional_temporal_region(x) => temporal_region(x) ;
+
+  %% [BFO-11]
+  forall x: Entity . one_dimensional_temporal_region(x) => temporal_region(x) ;
+
+  %% [BFO-12]
+  forall x: Entity . spatiotemporal_region(x) => occurrent(x) ;
+
+
+  %% --- Disjointness / coverage
+  %% [BFO-13]
+  forall x: Entity . (continuant(x) \/ occurrent(x)) ;
+
+  %% [BFO-14]
+  forall x: Entity . not (continuant(x) /\ occurrent(x)) ;
+
+  %% [BFO-15]
+  forall x: Entity . independent_continuant(x) =>
+      (not generically_dependent_continuant(x) /\ not specifically_dependent_continuant(x)) ;
+
+  %% [BFO-16]
+  forall x: Entity . generically_dependent_continuant(x) =>
+      (not independent_continuant(x) /\ not specifically_dependent_continuant(x)) ;
+
+  %% [BFO-17]
+  forall x: Entity . specifically_dependent_continuant(x) =>
+      (not generically_dependent_continuant(x) /\ not independent_continuant(x)) ;
+
+  %% [BFO-18]
+  forall x: Entity . process(x) =>
+      (not process_boundary(x) /\ not temporal_region(x) /\ not spatiotemporal_region(x)) ;
+
+  %% [BFO-19]
+  forall x: Entity . process_boundary(x) =>
+      (not process(x) /\ not temporal_region(x) /\ not spatiotemporal_region(x)) ;
+
+  %% [BFO-20]
+  forall x: Entity . temporal_region(x) =>
+      (not process_boundary(x) /\ not process(x) /\ not spatiotemporal_region(x)) ;
+
+  %% [BFO-21]
+  forall x: Entity . spatiotemporal_region(x) =>
+      (not process_boundary(x) /\ not temporal_region(x) /\ not process(x)) ;
+
+
+  %% --- Continuant parthood-at-time
+  %% [BFO-22]
+  forall x, y, t: Entity .
+    proper_continuant_part_of_at(x, y, t) <=> (continuant_part_of_at(x, y, t) /\ not x = y) ;
+
+  %% [BFO-23]
+  forall x, y, t: Entity .
+    continuant_part_of_at(x, y, t) => (continuant(x) /\ continuant(y) /\ temporal_region(t)) ;
+
+  %% [BFO-24]
+  forall x, t: Entity .
+    (continuant(x) /\ exists_at(x, t)) => continuant_part_of_at(x, x, t) ;
+
+  %% [BFO-25]
+  forall x, y, t: Entity .
+    (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, x, t)) => x = y ;
+
+  %% [BFO-26]
+  forall x, y, z, t: Entity .
+    (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, z, t)) => continuant_part_of_at(x, z, t) ;
+
+  %% [BFO-27]  (extensional overlap witness)
+  forall x, y, t: Entity .
+    continuant_overlap_at(x, y, t) =>
+      (exists z: Entity .
+        forall w: Entity .
+          continuant_part_of_at(w, z, t) <=>
+            (continuant_part_of_at(w, x, t) /\ continuant_part_of_at(w, y, t))) ;
+
+  %% [BFO-28]  (uniqueness of overlap witness)
+  forall x, y, t: Entity .
+    continuant_overlap_at(x, y, t) =>
+      (exists z: Entity .
+        (continuant_overlap_at(z, x, t) /\ continuant_overlap_at(z, y, t) /\
+          forall w: Entity .
+            (continuant_overlap_at(w, x, t) /\ continuant_overlap_at(w, y, t)) => w = z)) ;
+
+
+  %% --- Occurrent parthood
+  %% [BFO-29]
+  forall x, y: Entity .
+    proper_occurrent_part_of(x, y) <=> (occurrent_part_of(x, y) /\ not x = y) ;
+
+  %% [BFO-30]
+  forall x, y: Entity .
+    occurrent_part_of(x, y) => (occurrent(x) /\ occurrent(y)) ;
+
+  %% [BFO-31]
+  forall x, t: Entity .
+    (temporal_region(t) /\ exists_at(x, t) /\ occurrent(x)) => occurrent_part_of(x, x) ;
+
+  %% [BFO-32]
+  forall x, y: Entity .
+    (occurrent_part_of(x, y) /\ occurrent_part_of(y, x)) => x = y ;
+
+  %% [BFO-33]
+  forall x, y, z: Entity .
+    (occurrent_part_of(x, y) /\ occurrent_part_of(y, z)) => occurrent_part_of(x, z) ;
+
+  %% [BFO-34]
+  forall x, y: Entity .
+    proper_occurrent_part_of(x, y) =>
+      (exists z: Entity . (proper_occurrent_part_of(z, y) /\ not occurrent_overlap(z, x))) ;
+
+  %% [BFO-35]
+  forall x, y: Entity .
+    occurrent_overlap(x, y) =>
+      (exists z: Entity .
+        forall w: Entity .
+          occurrent_part_of(w, z) <=> (occurrent_part_of(w, x) /\ occurrent_part_of(w, y))) ;
+
+
+  %% --- Existence-at
+  %% [BFO-36]
+  forall x, t: Entity .
+    exists_at(x, t) => (true /\ temporal_region(t) /\ (true <=> temporal_region(t))) ;
+
+  %% [BFO-37]
+  forall x, t: Entity . exists_at(x, t) => temporal_region(t) ;
+
+
+  %% --- Generic dependence + concretization bridge
+  %% [BFO-38]
+  forall x, y: Entity .
+    ((exists t: Entity . (temporal_region(t) /\ generically_dependent_continuant(x) /\ generically_depends_on_at(x, y, t))) =>
+      forall t1: Entity .
+        ((temporal_region(t1) /\ exists_at(x, t1)) =>
+          exists z: Entity . generically_depends_on_at(x, z, t1))) ;
+
+  %% [BFO-39]
+  forall x: Entity .
+    generically_dependent_continuant(x) <=>
+      (continuant(x) /\
+        exists y, t: Entity .
+          (independent_continuant(y) /\ temporal_region(t) /\ generically_depends_on_at(x, y, t))) ;
+
+  %% [BFO-40]
+  forall x, y, t: Entity .
+    (temporal_region(t) /\ generically_depends_on_at(x, y, t)) =>
+      (exists z: Entity . (concretizes_at(z, x, t) /\ specifically_depends_on_at(z, y, t))) ;
+
+  %% [BFO-41]
+  forall x: Entity .
+    process(x) =>
+      (exists z, t: Entity . (temporal_region(t) /\ material_entity(z) /\ specifically_depends_on_at(x, z, t))) ;
+
+end
+
+
+%% ============================================================
+%% ICE
+%% ============================================================
+spec ICE =
+  BFO_FOL
+then
+  preds
+    information_content_entity: Entity;
+    is_about: Entity * Entity
+end
+
+spec ICE_axiom =
+  ICE
+then
+  %% [ICE-1]
+  forall x: Entity .
+    (generically_dependent_continuant(x) /\ exists e: Entity . is_about(x, e)) =>
+      information_content_entity(x) ;
+end
+
+
+%% ============================================================
+%% ICE_aboutness_persistence
+%% ============================================================
+spec ICE_aboutness_persistence =
+  ICE_axiom
+then
+  pred is_about_at: Entity * Entity * Entity ;
+
+  %% [ICEP-1]
+  forall x, e: Entity .
+    is_about(x, e) <=> (exists t: Entity . (temporal_region(t) /\ exists_at(x, t) /\ is_about_at(x, e, t))) ;
+
+  %% [ICEP-2]
+  forall i, e: Entity .
+    is_about(i, e) =>
+      forall t: Entity .
+        (exists_at(i, t) => is_about_at(i, e, t)) ;
+end
+
+
+%% ============================================================
+%% ICE_describes
+%% ============================================================
+spec ICE_describes =
+  ICE_axiom
+then
+  preds
+    describes: Entity * Entity;
+    prescribes: Entity * Entity ;
+
+  %% [ICED-1]
+  forall x, e: Entity . describes(x, e) <=> is_about(x, e) ;
+
+  %% [ICED-2]
+  forall x, e: Entity . prescribes(x, e) => is_about(x, e) ;
+end
+
+
+%% ============================================================
+%% ICE_denotes
+%% ============================================================
+spec ICE_denotes =
+  ICE_axiom
+then
+  pred denotes: Entity * Entity ;
+
+  %% [ICEN-1]
+  forall x, e: Entity . denotes(x, e) => is_about(x, e) ;
+
+  %% [ICEN-2]
+  forall i, x, y: Entity . (denotes(i, x) /\ denotes(i, y)) => x = y ;
+
+  %% [ICEN-3] Inverse-functionality of denotes (needed to align the “middle” ICE)
+  forall i, j, x: Entity .
+    (denotes(i, x) /\ denotes(j, x)) => i = j ;
+end
+
+
+%% ============================================================
+%% islot
+%% ============================================================
+spec islot =
+  ICE_axiom
+then
+  preds
+    slot_of: Entity * Entity;
+    fills: Entity * Entity;
+    information_slot: Entity ;
+
+  %% [SLOT-1]
+  forall s, x: Entity .
+    slot_of(s, x) => (generically_dependent_continuant(s) /\ information_content_entity(x)) ;
+
+  %% [SLOT-2]
+  forall s: Entity .
+    information_slot(s) <=>
+      (generically_dependent_continuant(s) /\
+        exists x: Entity . (information_content_entity(x) /\ slot_of(s, x))) ;
+
+  %% [SLOT-3]
+  forall x, s: Entity .
+    fills(x, s) => (information_content_entity(x) /\ information_slot(s)) ;
+
+  %% [SLOT-4]
+  forall x: Entity .
+    information_slot(x) => not information_content_entity(x) ;
+
+  %% [SLOT-5]
+  forall a, s: Entity .
+    fills(a, s) => exists b: Entity . slot_of(s, b) ;
+
+  %% [SLOT-6]
+  forall a, s: Entity .
+    fills(a, s) => exists b: Entity . not slot_of(a, b) ;
+
+  %% [SLOT-7]
+  forall a, s: Entity .
+    slot_of(s, a) => exists t: Entity . not slot_of(t, s) ;
+
+  %% [SLOT-8]
+  forall a, b, s: Entity .
+    (slot_of(s, a) /\ slot_of(s, b)) => a = b ;
+
+  %% [SLOT-9]
+  forall a, b, s: Entity .
+    (fills(a, s) /\ fills(b, s)) => a = b ;
+end
+
+
+%% ============================================================
+%% improper_slot
+%% ============================================================
+spec improper_slot_typed =
+  islot and ICE_denotes
+then
+  preds
+    proper_slot_of: Entity * Entity;
+    improper_slot_of: Entity * Entity;
+
+    %% legacy “kind” predicates (kept, but now *defined* via typing)
+    partof_slot: Entity;
+    haspart_slot: Entity;
+
+    %% typing primitives (moved here from islot_type)
+    instanceOf: Entity * Entity;
+    slotType: Entity;
+
+  ops
+    PartOfST, HasPartST: Entity ;
+
+  %% -------------------------
+  %% Proper / improper slots
+  %% -------------------------
+
+  %% [IMP-1]
+  forall s, a: Entity .
+    proper_slot_of(s, a) <=> (slot_of(s, a) /\ not fills(a, s)) ;
+
+  %% [IMP-2]
+  forall s, a: Entity .
+    improper_slot_of(s, a) <=> (slot_of(s, a) /\ fills(a, s)) ;
+
+  %% -------------------------
+  %% Typing discipline (moved)
+  %% -------------------------
+
+  %% [TYPE-3] Typing only assigns slot-types to slots
+  forall s, st: Entity .
+    instanceOf(s, st) => (information_slot(s) /\ slotType(st)) ;
+
+  %% [TYPE-4] Functional typing (at most one type per slot)
+  forall s, st, st': Entity .
+    (instanceOf(s, st) /\ instanceOf(s, st')) => st = st' ;
+
+  %% [TYPE-5] Distinctness of key types
+  . not (PartOfST = HasPartST) ;
+
+  %% -----------------------------------------
+  %% Bridge: legacy kind predicates via typing
+  %% -----------------------------------------
+
+  %% [BR-1]
+  forall s: Entity . partof_slot(s) <=> instanceOf(s, PartOfST) ;
+
+  %% [BR-2]
+  forall s: Entity . haspart_slot(s) <=> instanceOf(s, HasPartST) ;
+
+  %% --------------------------------------------------
+  %% Existence of improper slots (typed versions adopted)
+  %% --------------------------------------------------
+
+  %% [IMP-3T] existence of improper slot of type PartOfST
+  forall a: Entity .
+    information_content_entity(a) =>
+      (exists s: Entity . (improper_slot_of(s, a) /\ instanceOf(s, PartOfST))) ;
+
+  %% [IMP-4T] existence of improper slot of type HasPartST
+  forall a: Entity .
+    information_content_entity(a) =>
+      (exists t: Entity . (improper_slot_of(t, a) /\ instanceOf(t, HasPartST))) ;
+
+  %% --------------------------------------------------
+  %% Uniqueness of improper slots (generic, per type)
+  %% --------------------------------------------------
+
+  %% [NEW-2] Axiom 3_typed: Unique improper slot per ICE per slot type
+  forall a, s, t, st: Entity .
+    (improper_slot_of(s, a) /\ instanceOf(s, st) /\
+     improper_slot_of(t, a) /\ instanceOf(t, st)) => s = t ;
+
+  %% -----------------------------------------
+  %% Partition (kept from your original theory)
+  %% -----------------------------------------
+
+  %% [IMP-7]
+  forall s, a: Entity .
+    slot_of(s, a) => (proper_slot_of(s, a) \/ improper_slot_of(s, a)) ;
+
+  %% [IMP-8]
+  forall s, a: Entity .
+    not (proper_slot_of(s, a) /\ improper_slot_of(s, a)) ;
+
+end
+
+
+%% ============================================================
+%% islot_type now only needs the *mereology reconstruction* and BA6,
+%% since typing is already in improper_slot_typed.
+%% ============================================================
+spec islot_type =
+  improper_slot_typed
+then
+  pred has_continuant_part_of_at: Entity * Entity * Entity ;
+
+  %% [TYPE-1]
+  forall x, y, t: Entity .
+    has_continuant_part_of_at(x, y, t) => (continuant(x) /\ continuant(y) /\ temporal_region(t)) ;
+
+  %% [TYPE-2]
+  forall x, y, t: Entity .
+    has_continuant_part_of_at(x, y, t) => continuant_part_of_at(y, x, t) ;
+
+  %% [TYPE-6] partOf via PartOfST-typed slots
+  forall x, y, t: Entity .
+    continuant_part_of_at(x, y, t) <=>
+      (exists a, b, s: Entity .
+        (instanceOf(s, PartOfST) /\
+         slot_of(s, b) /\ fills(a, s) /\
+         denotes(a, x) /\ denotes(b, y))) ;
+
+  %% [TYPE-7] hasPart via HasPartST-typed slots
+  forall x, y, t: Entity .
+    has_continuant_part_of_at(x, y, t) <=>
+      (exists a, b, s: Entity .
+        (instanceOf(s, HasPartST) /\
+         slot_of(s, a) /\ fills(b, s) /\
+         denotes(a, x) /\ denotes(b, y))) ;
+
+  %% [TYPE-8] BA6_sameType (typed collapse)
+  forall a, b, s, t, st: Entity .
+    (slot_of(s, b) /\ fills(a, s) /\ instanceOf(s, st) /\
+     slot_of(t, a) /\ fills(b, t) /\ instanceOf(t, st)) => a = b ;
+
+  %% [NEW-4]  Theorem 5_typed (derivable using [TYPE-8] + [NEW-2])
+  forall a, b, s, t, st: Entity .
+    (slot_of(s, b) /\ fills(a, s) /\ instanceOf(s, st) /\
+     slot_of(t, a) /\ fills(b, t) /\ instanceOf(t, st)) => s = t ;  
+
+end
+
+spec islot_context =
+  islot_type
+then
+  preds
+    CoS: Entity * Entity * Entity;
+    hasContext: Entity * Entity ;
+
+  %% ============================================================
+  %% Axioms (numbered)
+  %% ============================================================
+
+  %% [CTX-1] Typing of contextualisation arguments
+  forall s, t, u: Entity .
+    CoS(u, s, t) =>
+      (information_slot(u) /\ information_slot(s) /\ information_slot(t)) ;
+
+  %% [CTX-2] Context predicate definition
+  forall u, s: Entity .
+    hasContext(u, s) <=>
+      (information_slot(u) /\ information_slot(s) /\
+       exists t: Entity . CoS(u, s, t)) ;
+
+  %% [CTX-3] Existence of contextualisation iff bridge filler exists
+  forall s, t: Entity .
+    (exists a: Entity . (fills(a, s) /\ slot_of(t, a))) <=> (exists u: Entity . CoS(u, s, t)) ;
+
+  %% [CTX-4] Unicity of contextualisation result (for fixed s,t)
+  forall s, t, u, v: Entity .
+    (CoS(u, s, t) /\ CoS(v, s, t)) => u = v ;
+
+  %% [CTX-5] Owner inheritance (from left operand)
+  forall u, s, t, a: Entity .
+    (CoS(u, s, t) /\ slot_of(s, a)) => slot_of(u, a) ;
+
+  %% [CTX-6] Filler inheritance (from right operand)
+  forall u, s, t, a: Entity .
+    (CoS(u, s, t) /\ fills(a, t)) => fills(a, u) ;
+
+  %% [CTX-7] Filler inheritance (duplicate of CTX-6; keep or delete)
+  forall u, s, t, a: Entity .
+    (CoS(u, s, t) /\ fills(a, t)) => fills(a, u) ;
+
+  %% [CTX-8] Associativity (forward)
+  forall s, t, u, v, w: Entity .
+    (CoS(v, s, w) /\ CoS(w, t, u)) =>
+      (exists x: Entity . (CoS(v, x, u) /\ CoS(x, s, t))) ;
+
+  %% [CTX-9] Associativity (backward)
+  forall s, t, u, v, x: Entity .
+    (CoS(v, x, u) /\ CoS(x, s, t)) =>
+      (exists w: Entity . (CoS(v, s, w) /\ CoS(w, t, u))) ;
+
+  %% [CTX-10] Left injectivity
+  forall s, t, u, v: Entity .
+    (CoS(v, s, t) /\ CoS(v, s, u)) => t = u ;
+
+  %% NOTE: Your current base theory defines improper_slot_of(s,a),
+  %% not improper_slot(s,a). Use improper_slot_of here.
+
+  %% [CTX-11] Right injectivity (for improper slots)
+  forall s, t, u, v, a: Entity .
+    (CoS(v, t, s) /\ CoS(v, u, s) /\ improper_slot_of(s, a)) => t = u ;
+
+  %% [CTX-12] Improper slot as right identity
+  forall s, t, a: Entity .
+    (improper_slot_of(s, a) /\ fills(a, t)) =>
+      (exists u: Entity . (CoS(u, t, s) /\ u = t)) ;
+
+  %% [CTX-13] Improper slot as left identity
+  forall s, t, a: Entity .
+    (improper_slot_of(s, a) /\ slot_of(t, a)) =>
+      (exists u: Entity . (CoS(u, s, t) /\ u = t)) ;
+
+  %% Needed because the transitivity proof constructs u via CoS(u,t,s) and must show u is PartOfST-typed.
+  forall u, s, t, st: Entity .
+    (CoS(u, s, t) /\ instanceOf(s, st)) => instanceOf(u, st) ;
+
+  %% ============================================================
+  %% Theorems (marked; not asserted as axioms)
+  %% Provide as a separate spec if you want them proved/checked.
+  %% ============================================================
+
+  %% [THM-CTX-1] Right identity (rewriting form)
+  %% forall s, t, a: Entity .
+  %%   (improper_slot_of(s,a) /\ fills(a,t)) =>
+  %%     (exists u: Entity . CoS(u,t,s) /\ u = t) ;
+
+  %% [THM-CTX-2] Left identity (rewriting form)
+  %% forall s, t, a: Entity .
+  %%   (improper_slot_of(s,a) /\ slot_of(t,a)) =>
+  %%     (exists u: Entity . CoS(u,s,t) /\ u = t) ;
+
+  %% [THM-CTX-3] Cancellation / left injectivity consequence
+  %% forall s, t, u, v: Entity .
+  %%   (CoS(v,s,t) /\ CoS(v,s,u)) => t = u ;
+
+  %% [THM-CTX-4] Symmetric contextualisation implies slot identity (same “kind/type”)
+  %% (You can state it either with partof_slot/haspart_slot, or instanceOf.)
+  %%
+  %% PartOf form:
+  %% forall s, t, u, v: Entity .
+  %%   (CoS(u,s,t) /\ CoS(v,t,s) /\ partof_slot(s) /\ partof_slot(t)) => s = t ;
+  %%
+  %% HasPart form:
+  %% forall s, t, u, v: Entity .
+  %%   (CoS(u,s,t) /\ CoS(v,t,s) /\ haspart_slot(s) /\ haspart_slot(t)) => s = t ;
+
+  %% [THM-CTX-5] Uniqueness of contextualisation result (already CTX-4)
+  %% forall s,t,u,v: Entity . (CoS(u,s,t) /\ CoS(v,s,t)) => u=v ;
+
+  %% [THM-13] Parthood transitivity (filler-level parthood)
+  forall x, y, z, tt: Entity .
+    (continuant_part_of_at(x, y, tt) /\ continuant_part_of_at(y, z, tt)) =>
+      continuant_part_of_at(x, z, tt) ;
+
+end

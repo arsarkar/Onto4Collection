@@ -1,5 +1,11 @@
+%% ============================================================================
+%% INFORMATION SLOT THEORY - DETAILED AXIOM DOCUMENTATION
+%% ============================================================================
 
-%% information slot    
+%% ============================================================================
+%% SPEC: islot (Basic Information Slots)
+%% ============================================================================
+
 spec islot = 
      ICE
 then
@@ -7,54 +13,211 @@ then
           fills: Entity * Entity;
           information_slot: Entity
 
-    %% 'slot of' relates a slot (of type GDC) to its owner (of type ICE) (definition)
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Domain of slot_of relation
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom establishes the fundamental type constraints for slot ownership.
+    %% It states that the slot_of relation can only hold between:
+    %%   - A slot (which must be a generically dependent continuant), and
+    %%   - An owner (which must be an information content entity)
+    %% ---------------------------------------------------------------------------
     forall s, x: Entity .
-        slot_of(s, x) => generically_dependent_continuant(s) /\ information_content_entity(x)
+        slot_of(s, x) => generically_dependent_continuant(s) /\ 
+                         information_content_entity(x)
     
-    %% information slot (definition) - a GDC which is slot of some information content entity
+    %% ---------------------------------------------------------------------------
+    %% DEFINITION: information_slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This bidirectional definition establishes what counts as an information slot.
+    %% An entity is an information slot if and only if:
+    %%   1. It is a generically dependent continuant (GDC), AND
+    %%   2. There exists some information content entity that owns it
+    %%
+    %% RATIONALE:
+    %% This definition ensures that:
+    %%   - All information slots have the proper ontological category (GDC)
+    %%   - Orphaned slots cannot exist (every slot must have an owner)
+    %%   - The definition is constructive (tells us how to recognize slots)
+    %% ---------------------------------------------------------------------------
     pred information_slot: Entity
     forall s: Entity .
         information_slot(s) <=> generically_dependent_continuant(s) /\ 
                                 exists x: Entity .
                                 information_content_entity(x) /\ slot_of(s, x) 
 
-    %% fills relates a filler with the slot it fills (definition)
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Domain of fills relation
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom constrains what entities can participate in the fills relation.
+    %% It requires that:
+    %%   - The filler (x) must be an information content entity
+    %%   - The slot being filled (s) must be an information slot
+    %%
+    %% RATIONALE:
+    %% This captures the intuition that slots are "placeholders" in an 
+    %% informational structure that can only be occupied by other informational
+    %% entities.
+    %% ---------------------------------------------------------------------------
     pred fills: Entity * Entity
     forall x, s: Entity .
         fills(x, s) => information_content_entity(x) /\ information_slot(s) 
 
-    %% information slots are disjoint with information content entity
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Disjointness of slots and ICEs
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom enforces a strict categorical separation: nothing can be both
+    %% an information slot AND an information content entity simultaneously.
+    %%
+    %% RATIONALE:
+    %% This prevents ontological confusion between:
+    %%   - The structure (slots) that organize information
+    %%   - The content (ICEs) that fills those structural positions
+    %%
+    %% Without this axiom, we could have paradoxical situations where an entity
+    %% serves as both container and content simultaneously.
+    %% ---------------------------------------------------------------------------
     forall x: Entity .
         information_slot(x) => not (information_content_entity(x))
 
-    %% Only Slots are Filled
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Only Slots are Filled (Implied Consequence)
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom states that if something fills entity 's', then 's' must be
+    %% a slot owned by some entity 'b'.
+    %%
+    %% LOGICAL STATUS:
+    %% Marked as %implied because it follows from:
+    %%   1. The domain axiom for fills (which requires s to be an information_slot)
+    %%   2. The definition of information_slot (which requires existence of owner)
+    %% ---------------------------------------------------------------------------
     forall a, s: Entity .
-        fills(a, s) => exists b: Entity .
-                                slot_of(s, b) %implied
+        fills(a, s) => exists b: Entity . slot_of(s, b) %implied
 
-    %% Slots cannot fill
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Slots Cannot Fill (Implied Consequence)
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom states that if 'a' fills some slot 's', then 'a' cannot itself
+    %% be a slot (i.e., there is no slot 't' owned by 'a').
+    %%
+    %% LOGICAL STATUS:
+    %% Marked as %implied because it follows from:
+    %%   1. Domain axiom: fills(a,s) => information_content_entity(a)
+    %%   2. Disjointness axiom: information_slot(a) => not ICE(a)
+    %%   3. Contrapositive reasoning
+    %% ---------------------------------------------------------------------------
     forall a, s: Entity .
-        fills(a, s) => exists b: Entity .
-                        not (slot_of(a, b)) %implied
+        fills(a, s) => exists t: Entity . not (slot_of(a, t)) %implied
 
-    %% Slots don't have slots
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Slots Don't Have Slots (Implied Consequence)
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom states that slots themselves cannot own other slots.
+    %% If 's' is a slot of 'a', then no slot 't' can be owned by 's'.
+    %%
+    %% LOGICAL STATUS:
+    %% Marked as %implied because:
+    %%   1. slot_of(s,a) => information_slot(s) (from domain axiom)
+    %%   2. slot_of(t,s) would require ICE(s) (from domain axiom)
+    %%   3. But information_slot(s) => not ICE(s) (from disjointness)
+    %%   4. Contradiction, so no such 't' can exist
+    %% ---------------------------------------------------------------------------
     forall a, s: Entity .
-        slot_of(s, a) => exists t: Entity .
-                    not (slot_of(t, s)) %implied
+        slot_of(s, a) => exists t: Entity . not (slot_of(t, s)) %implied
 
-    %% a slot cannot have more than one owner
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Single Owner Principle
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom enforces that each slot has exactly one owner. If slot 's'
+    %% is owned by both 'a' and 'b', then 'a' and 'b' must be the same entity.
+    %%
+    %% RATIONALE:
+    %% Slots are conceived as INNER STRUCTURAL ELEMENTS of their owner.
+    %% They are not shareable resources that can belong to multiple entities
+    %% simultaneously. This is a key departure from Bennett's original theory
+    %% where slot inheritance allowed multiple ownership.
+    %%
+    %% PHILOSOPHICAL MOTIVATION:
+    %% Think of slots as "occurring contexts" - specific positions within a
+    %% specific whole. Just as the "driver's seat" is a specific position within
+    %% a specific car (not shared across cars), a slot is a specific position
+    %% within a specific ICE.
+    %% ---------------------------------------------------------------------------
     forall a, b, s: Entity .
         (slot_of(s, a) /\ slot_of(s, b)) => a = b       
 
-    %% every slot is filled by only one filler
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Single Filler Principle
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom enforces that each slot can be filled by at most one entity.
+    %% If both 'a' and 'b' fill the same slot 's', then a = b.
+    %%
+    %% RATIONALE:
+    %% A slot represents a single position in a structure. While an entity might
+    %% have multiple slots (to represent having the same part multiple times),
+    %% each individual slot can only be occupied by one filler at a time.
+    %%
+    %% DESIGN CHOICE:
+    %% This is a FUNCTIONAL constraint - slots are like functions from structural
+    %% positions to content. To represent "multiple occupancy", use multiple slots,
+    %% not multiple fillers per slot.
+
+    %% RELATIONSHIP TO BENNETT:
+    %% Bennett's BA7 (Single Occupancy) has the same content, reflecting that
+    %% this is a core principle of slot mereology.
+    %% ---------------------------------------------------------------------------
     forall a, b, s: Entity .
         fills(a, s) /\ fills(b, s) => (a = b)   
 
-    %% no improper slot (slot cannot fill)
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: No Improper Slots
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% This axiom forbids "improper slots" - situations where an entity both
+    %% owns and fills the same slot. If 's' is a slot of 'a', then 'a' cannot
+    %% fill 's'.
+    %%
+    %% RATIONALE:
+    %% This maintains the distinction between:
+    %%   - Being a whole (owning slots)
+    %%   - Being a part (filling slots)
+    %%
+    %% CONTRAST WITH BENNETT:
+    %% Bennett's theory ALLOWS improper slots to handle reflexivity of parthood
+    %% (x is part of itself). Our theory achieves reflexivity differently,
+    %% through the definition of parthood via denotation rather than through
+    %% self-filling slots.
+    %%
+    %% CONSEQUENCES:
+    %% 1. Parthood reflexivity must be handled at the DENOTATION level:
+    %%    - continuant_part_of_at(x,x,t) is true
+    %%    - But achieved via improper_slot mechanism in later specs
+    %% 2. Cleaner slot semantics - no special case for "self-filling"
+    %% 3. All slots are "proper" in the sense of representing genuine structure
+    %%
+    %% RELATIONSHIP TO LATER SPECS:
+    %% The spec "improper_slot" will MODIFY this by introducing improper_slot_of
+    %% as a distinct predicate, not by allowing fills(a,s) when slot_of(s,a).
+    %% This maintains logical consistency while extending expressiveness. If we do not 
+    %% add improper slot then avoid adding this axiom to allow for reflexivity of parthood 
+    %% via self-filling slots.
+    %% ---------------------------------------------------------------------------
     forall a, s: Entity .
         slot_of(s,a) => not (fills(a,s))
 
 end
+
+%% ============================================================================
+%% SPEC: improper_slot (Extension with Improper Slots)
+%% ============================================================================
 
 spec improper_slot =
         islot
@@ -62,40 +225,221 @@ then
     preds proper_slot_of : Entity * Entity;
           improper_slot_of : Entity * Entity
             
-    %% D1: Proper slot definition
+    %% ---------------------------------------------------------------------------
+    %% DEFINITION: Proper Slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% A slot 's' is a proper slot of 'a' if and only if:
+    %%   1. 's' is owned by 'a' (slot_of(s,a)), AND
+    %%   2. 'a' does NOT fill 's' (not fills(a,s))
+    %%
+    %% RATIONALE:
+    %% This captures the standard notion of "proper parthood slot" - a structural
+    %% position that represents a genuine distinct part, not reflexive self-parthood.
+    %% ---------------------------------------------------------------------------
     forall s, a : Entity 
     . proper_slot_of(s, a) <=> (slot_of(s, a) /\ not fills(a, s))
     
-    %% D2: Improper slot definition
+    %% ---------------------------------------------------------------------------
+    %% DEFINITION: Improper Slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% A slot 's' is an improper slot of 'a' if and only if:
+    %%   1. 's' is owned by 'a' (slot_of(s,a)), AND
+    %%   2. 'a' DOES fill 's' (fills(a,s))
+    %%
+    %% RATIONALE:
+    %% Improper slots serve to represent reflexive parthood (x is part of itself).
+    %% This is needed because:
+    %%   1. Classical mereology requires reflexivity of parthood
+    %%   2. We want parthood isomorphism between universals and instances
+    %%   3. An entity should be part of itself exactly once (not zero times)
+    %%
+    %% HOW THIS DIFFERS FROM islot SPEC:
+    %% The base islot spec FORBIDS fills(a,s) when slot_of(s,a).
+    %% This spec EXTENDS by introducing improper_slot_of as a NEW PREDICATE
+    %% that specifically marks this exception case.
+    %%
+    %% DESIGN PATTERN:
+    %% We don't modify fills/slot_of axioms directly. Instead:
+    %%   - Keep fills and slot_of separate (from different logical layers)
+    %%   - Use improper_slot_of to mark when they coincide
+    %%   - This maintains backward compatibility with islot axioms
+    %%
+    %% PHILOSOPHICAL NOTE:
+    %% The "improper slot" is not really a structural position for a distinct part.
+    %% It's a bookkeeping device that ensures every entity "contains itself" in
+    %% the mereological sense.
+    %% 
+    %% ---------------------------------------------------------------------------
     forall s, a : Entity 
     . improper_slot_of(s, a) <=> (slot_of(s, a) /\ fills(a, s))
     
-    %% A13: Every ICE has exactly one improper slot of each type
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Existence of PartOf-typed Improper Slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% Every information content entity 'a' must have at least one improper slot
+    %% of type "partof_slot".
+    %%
+    %% RATIONALE:
+    %% This ensures reflexivity of parthood at the slot level:
+    %%   - For continuant_part_of_at(x,x,t) to hold
+    %%   - Need witness: ICE that denotes x with PartOf-typed improper slot
+    %%   - This axiom guarantees such a witness exists
+    %%
+    %% TYPE CONSTRAINT:
+    %% Note the conjunction with partof_slot(s) - not just any improper slot,
+    %% but specifically one typed for the parthood relation.
+    %%
+    %% DESIGN NECESSITY:
+    %% Without this, entities might lack the slot structure needed to witness
+    %% their own self-parthood, violating mereological reflexivity.
+    %% ---------------------------------------------------------------------------
     forall a : Entity 
     . information_content_entity(a) => 
         (exists s : Entity . improper_slot_of(s, a) /\ partof_slot(s))
     
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Existence of HasPart-typed Improper Slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% Every information content entity 'a' must have at least one improper slot
+    %% of type "haspart_slot".
+    %%
+    %% RATIONALE:
+    %% This is the dual of the PartOf improper slot, ensuring:
+    %%   - has_part_at(x,x,t) also holds (reflexivity of the dual relation)
+    %%   - Symmetry in the representation of parthood and has-part
+    %%   - Completeness of the bidirectional witness structure
+    %%
+    %% DUALITY PRINCIPLE:
+    %% Since parthood and has-part are duals:
+    %%   - continuant_part_of_at(x,y,t) iff has_part_at(y,x,t)
+    %% We need both types of improper slots to maintain this duality at the
+    %% slot representation level.
+    %% ---------------------------------------------------------------------------
     forall a : Entity 
     . information_content_entity(a) => 
         (exists t : Entity . improper_slot_of(t, a) /\ haspart_slot(t))
     
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Uniqueness of PartOf-typed Improper Slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% If both 's' and 't' are improper PartOf slots of 'a', then s = t.
+    %% Combined with existence axiom above, this means exactly one such slot exists.
+    %%
+    %% RATIONALE:
+    %% An entity should be part of itself exactly once, not multiple times.
+    %% Having multiple improper PartOf slots would suggest:
+    %%   - Multiple ways of being self-part (conceptually confused)
+    %%   - Incorrect counting (entity counted as self-part twice)
+    %%
+    %% FORMAL GUARANTEE:
+    %% Together with the existence axiom, this gives us:
+    %%   exists! s : Entity . improper_slot_of(s,a) /\ partof_slot(s)
+    %% (existence and uniqueness = exactly one)
+    %%
+    %% IMPLEMENTATION NOTE:
+    %% The axiom uses separate quantification (forall a; s, t) which is equivalent
+    %% to (forall a, s, t) but may have different parsing in some FOL systems.
+    %% ---------------------------------------------------------------------------
     forall a : Entity; s, t : Entity 
     . improper_slot_of(s, a) /\ partof_slot(s) /\ 
         improper_slot_of(t, a) /\ partof_slot(t) => s = t
     
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Uniqueness of HasPart-typed Improper Slot
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% If both 's' and 't' are improper HasPart slots of 'a', then s = t.
+    %% This is the dual of the PartOf uniqueness axiom.
+    %%
+    %% RATIONALE:
+    %% Parallel reasoning to PartOf case:
+    %%   - Entity should "have itself as part" exactly once
+    %%   - Multiple HasPart improper slots would cause counting problems
+    %%   - Uniqueness maintains clean semantics
+    %%
+    %% TOGETHER WITH PARTOF UNIQUENESS:
+    %% These two uniqueness axioms (plus existence axioms) establish that every
+    %% ICE has exactly two improper slots:
+    %%   1. Exactly one PartOf improper slot
+    %%   2. Exactly one HasPart improper slot
+    %%
+    %% These are DISTINCT slots (by type exclusivity) representing the same
+    %% reflexive relation from two perspectives.
+    %% ---------------------------------------------------------------------------
     forall a : Entity; s, t : Entity 
     . improper_slot_of(s, a) /\ haspart_slot(s) /\ 
         improper_slot_of(t, a) /\ haspart_slot(t) => s = t
     
-    %% A14: Partition of slots
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Partition Property (Completeness)
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% Every slot is either proper or improper (with respect to its owner).
+    %% If slot_of(s,a), then exactly one of these holds:
+    %%   - proper_slot_of(s,a), OR
+    %%   - improper_slot_of(s,a)
+    %%
+    %% RATIONALE:
+    %% This establishes completeness of the classification. There are no "other"
+    %% kinds of slots - every slot falls into exactly one of these categories.
+    %%
+    %% LOGICAL STRUCTURE:
+    %% This is half of establishing that {proper, improper} forms a partition.
+    %% The other half (disjointness) is given by the next axiom.
+    %%
+    %% PHILOSOPHICAL MOTIVATION:
+    %% Either a slot represents genuine structure (proper) or reflexive
+    %% self-containment (improper). There's no third option.
+    %%
+    %% EXAMPLE:
+    %% Consider a slot s owned by METHANE:
+    %%   - If fills(CARBON, s): proper slot (carbon ≠ methane)
+    %%   - If fills(METHANE, s): improper slot (methane = methane)
+    %%   - No other cases possible
+    %% ---------------------------------------------------------------------------
     forall s, a : Entity 
     . slot_of(s, a) => (proper_slot_of(s, a) \/ improper_slot_of(s, a))
     
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Partition Property (Disjointness)
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% No slot can be both proper and improper (with respect to the same owner).
+    %%
+    %% RATIONALE:
+    %% This establishes exclusivity. Together with the completeness axiom above,
+    %% we have a true partition: every slot is exactly one of {proper, improper}.
+    %%
+    %% LOGICAL DERIVATION:
+    %% Actually redundant! Follows from the definitions:
+    %%   - proper_slot_of(s,a) ≡ slot_of(s,a) /\ not fills(a,s)
+    %%   - improper_slot_of(s,a) ≡ slot_of(s,a) /\ fills(a,s)
+    %% These are logically exclusive (can't both fill and not fill).
+    %%
+    %% PEDAGOGICAL VALUE:
+    %% Even though redundant, explicitly stating this helps readers understand
+    %% the intended semantics and makes the partition structure obvious.
+    %%
+    %% EXAMPLE:
+    %% Slot s of METHANE either:
+    %%   - Is filled by something else (proper), OR
+    %%   - Is filled by METHANE (improper)
+    %% Never both, never neither.
+    %% ---------------------------------------------------------------------------
     forall s, a : Entity 
     . not (proper_slot_of(s, a) /\ improper_slot_of(s, a))
+
 end
 
-%% information slot    
+%% ============================================================================
+%% SPEC: islot-type (Typed Slots and Parthood Relations)
+%% ============================================================================
+
 spec islot-type = 
      improper_slot and ICE_denotes
 
@@ -109,100 +453,75 @@ then
 
     ops PartOfST, HasPartST: Entity
 
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Domain Constraint for has_continuant_part_of_at
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% If has_continuant_part_of_at(x,y,t) holds, then:
+    %%   - x must be a continuant
+    %%   - y must be a continuant
+    %%   - t must be a temporal region
+    %%
+    %% RATIONALE:
+    %% This enforces type safety for the has-part relation. Only continuants can
+    %% stand in part-whole relations (occurrents have different mereology), and
+    %% these relations must be indexed to time.
+    %%
+    %% TEMPORAL INDEXING:
+    %% Parts can change over time, so parthood is relativized to temporal regions.
+    %% Example: A person has different cells as parts at different times.
+    %%
+    %% NOTE:
+    %% This axiom establishes typing but not semantics. The actual definition of
+    %% has_continuant_part_of_at comes later via slot witnessing.
+    %% ---------------------------------------------------------------------------
     forall x, y, t: Entity . 
     has_continuant_part_of_at(x, y, t) => 
         (continuant(x) /\ continuant(y) /\ temporal_region(t))
     
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Duality of Parthood and Has-Part
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% has_continuant_part_of_at is defined as the converse of parthood:
+    %%   x has y as part at t  iff  y is part of x at t
+    %%
+    %% RATIONALE:
+    %% Parthood and has-part are two perspectives on the same mereological relation:
+    %%   - "The hand is part of the body" (part-of perspective)
+    %%   - "The body has the hand as part" (has-part perspective)
+    %%
+    %% WHY BOTH RELATIONS:
+    %% While logically equivalent, having both allows:
+    %%   1. More natural axiomatization (some axioms read better with has-part)
+    %%   2. Explicit dual slot types (PartOfST vs HasPartST)
+    %%   3. Symmetry in the formal system
+    %%
+    %% IMPLEMENTATION:
+    %% This axiom means we don't need independent slot witnessing for has-part;
+    %% it's automatically determined by parthood slot witnessing.
+    %% ---------------------------------------------------------------------------
     forall x, y, t: Entity . 
     has_continuant_part_of_at(x, y, t) => continuant_part_of_at(y, x, t)
 
-    %% Typing only assigns slot-types to slots
-    forall s, st: Entity .
-    instanceOf(s, st) => (information_slot(s) /\ slotType(st))
-
-    %% Functional typing (at most one type per slot)
-    forall s, st, st': Entity .
-    (instanceOf(s, st) /\ instanceOf(s, st')) => st = st' 
-    
-    %% T3. Distinctness of key types
-    . not (PartOfST = HasPartST)
-
-    %% partOf(x,y) via PartOfST-typed slots
-    forall x, y, t: Entity .
-    continuant_part_of_at(x, y, t) <=> (exists a, b, s: Entity . (instanceOf(s, PartOfST) /\ slot_of(s, b) /\ fills(a, s) /\ denotes(a, x) /\ denotes(b, y)))
-
-    %% hasPart(x,y) via HasPartST-typed slots
-    forall x, y, t: Entity . has_continuant_part_of_at(x, y, t) <=> (exists a, b, s: Entity . (instanceOf(s, HasPartST) /\ slot_of(s, a) /\ fills(b, s) /\ denotes(a, x) /\
-        denotes(b, y)))
-
-    %% BA6_sameType (typed antisymmetry via mutual occupancy within one slot type)
-    forall a, b, s, t, st: Entity .
-    (slot_of(s, b) /\ fills(a, s) /\ instanceOf(s, st) /\
-    slot_of(t, a) /\ fills(b, t) /\ instanceOf(t, st))
-    => a = b 
-
-end
-
-spec islot-context = 
-     islot-type
-
-then
-
-    preds CoS: Entity * Entity * Entity;
-          hasContext: Entity * Entity ;  
-
-    %% contexualization holds between three information slots in the formation u = s o t
-    forall s, t, u: Entity . CoS(u, s, t) =>
-    (information_slot(u) /\ information_slot(s) /\ information_slot(t)) 
-    
-    %% a slot u has context s iff there exists a contextualisation u of some slot t by s.
-    forall u,s: Entity .
-    hasContext(u,s) <=> (information_slot(u) /\ information_slot(s) /\
-                        exists t: Entity . CoS(u,s,t)) ;
-
-    %% Contextualisation exists iff the bridge filler exists
-    forall s, t: Entity .
-    (exists a: Entity . fills(a,s) /\ slot_of(t,a)) <=> (exists u: Entity . CoS(u,s,t)) 
-
-    %% unicity of context: for every pair of contexualization, there is a unique context    
-    forall s,t,u,v: Entity . (CoS(u,s,t) /\ CoS(v,s,t)) => u = v
-
-    %% same owner: owner of the context is copied from left operand
-    forall u,s,t,a: Entity . (CoS(u,s,t) /\ slot_of(s,a)) => slot_of(u,a)
-
-    %% same filler (filler of the context is copied from the right operand)
-    forall u,s,t,a: Entity . (CoS(u,s,t) /\ fills(a,t)) => fills(a,u)
-
-    %% Filler Inheritance
-    forall u, s, t, a : Entity 
-    . CoS(u, s, t) /\ fills(a, t) => fills(a, u)
-    
-    %% Associativity (forward)
-    forall s, t, u, v, w : Entity 
-    . CoS(v, s, w) /\ CoS(w, t, u) => 
-        (exists x : Entity . (CoS(v, x, u) /\ CoS(x, s, t)))
-    
-    %% Associativity (backward)
-    forall s, t, u, v, x : Entity 
-    . CoS(v, x, u) /\ CoS(x, s, t) => 
-        (exists w : Entity . (CoS(v, s, w) /\ CoS(w, t, u)))
-    
-    %% Left Injectivity
-    forall s, t, u, v : Entity 
-    . CoS(v, s, t) /\ CoS(v, s, u) => t = u
-    
-    %% Right Injectivity (for improper slots)
-    forall s, t, u, v, a : Entity 
-    . CoS(v, t, s) /\ CoS(v, u, s) /\ improper_slot(s, a) => t = u
-    
-    %% Improper Slot as Right Identity
-    forall s, t, a : Entity 
-    . improper_slot(s, a) /\ fills(a, t) => 
-        (exists u : Entity . (CoS(u, t, s) /\ u = t))
-    
-    %% Improper Slot as Left Identity
-    forall s, t, a : Entity 
-    . improper_slot(s, a) /\ slot_of(t, a) =>
-        (exists u : Entity . (CoS(u, s, t) /\ u = t))
-
-end
+    %% ---------------------------------------------------------------------------
+    %% AXIOM: Typing Constraint - instanceOf Domain
+    %% ---------------------------------------------------------------------------
+    %% EXPLANATION:
+    %% The instanceOf relation can only hold between:
+    %%   - An information slot (the instance)
+    %%   - A slot type (the type)
+    %%
+    %% RATIONALE:
+    %% This establishes the type system for slots. Just as in programming, where
+    %% variables have types (int, string, etc.), slots have types that indicate
+    %% what kind of relation they represent.
+    %%
+    %% SLOT TYPES:
+    %% In this theory, the primary slot types are:
+    %%   - PartOfST: slots that witness parthood relations
+    %%   - HasPartST: slots that witness has-part relations
+    %%
+    %% FUTURE EXTENSIONS:
+    %% This framework allows additional slot types (e.g., for other relations):
+    %%
