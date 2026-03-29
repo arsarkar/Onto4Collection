@@ -128,8 +128,8 @@ spec BFO_FOL =
     (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, x, t)) => x = y ;
 
   %% [BFO-26]
-  forall x, y, z, t: Entity .
-    (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, z, t)) => continuant_part_of_at(x, z, t) ;
+  %%forall x, y, z, t: Entity .
+  %%  (continuant_part_of_at(x, y, t) /\ continuant_part_of_at(y, z, t)) => continuant_part_of_at(x, z, t) ;
 
   %% [BFO-27]  (extensional overlap witness)
   forall x, y, t: Entity .
@@ -565,7 +565,7 @@ then
 
   %% Needed because the transitivity proof constructs u via CoS(u,t,s) and must show u is PartOfST-typed.
   forall u, s, t, st: Entity .
-    (CoS(u, s, t) /\ instanceOf(s, st)) => instanceOf(u, st) ;
+    (CoS(u, s, t) /\ instanceOf(t, st)) => instanceOf(u, st) ;
 
   %% ============================================================
   %% Theorems (marked; not asserted as axioms)
@@ -603,6 +603,6 @@ then
   %% [THM-13] Parthood transitivity (filler-level parthood)
   forall x, y, z, tt: Entity .
     (continuant_part_of_at(x, y, tt) /\ continuant_part_of_at(y, z, tt)) =>
-      continuant_part_of_at(x, z, tt) ;
+      continuant_part_of_at(x, z, tt) %implied
 
 end

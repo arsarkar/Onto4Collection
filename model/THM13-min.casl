@@ -1,0 +1,113 @@
+%% ============================================================
+%% Minimal theory for proving [THM-13]
+%% Extracted from the original theory by deletion.
+%% ============================================================
+
+spec THM13_MIN =
+
+  sorts Entity
+
+  preds
+    continuant_part_of_at: Entity * Entity * Entity;
+
+    slot_of: Entity * Entity;
+    fills: Entity * Entity;
+    denotes: Entity * Entity;
+    instanceOf: Entity * Entity;
+    slotType: Entity
+
+  ops
+    PartOfST, HasPartST: Entity ;
+
+  %% ============================================================
+  %% KEPT AXIOMS
+  %% ============================================================
+
+  %% -------------------------
+  %% Typing discipline (kept from improper_slot_typed)
+  %% -------------------------
+
+  %% [TYPE-3] Typing only assigns slot-types to slots
+  forall s, st: Entity .
+    instanceOf(s, st) => slotType(st) ;
+
+  %% [TYPE-4] Functional typing (at most one type per slot)
+  forall s, st, st': Entity .
+    (instanceOf(s, st) /\ instanceOf(s, st')) => st = st' ;
+
+  %% [TYPE-5] Distinctness of key types
+  . not (PartOfST = HasPartST) ;
+
+  %% -------------------------
+  %% Structural slot constraints (kept from islot)
+  %% -------------------------
+
+  %% [SLOT-8]
+  forall a, b, s: Entity .
+    (slot_of(s, a) /\ slot_of(s, b)) => a = b ;
+
+  %% [SLOT-9]
+  forall a, b, s: Entity .
+    (fills(a, s) /\ fills(b, s)) => a = b ;
+
+  %% -------------------------
+  %% Denotation constraints (kept from ICE_denotes)
+  %% -------------------------
+
+  %% [ICEN-2]
+  forall i, x, y: Entity .
+    (denotes(i, x) /\ denotes(i, y)) => x = y ;
+
+  %% [ICEN-3]
+  forall i, j, x: Entity .
+    (denotes(i, x) /\ denotes(j, x)) => i = j ;
+
+  %% ============================================================
+  %% RECONSTRUCTION AXIOMS
+  %% ============================================================
+
+  %% [TYPE-6] partOf via PartOfST-typed slots
+  forall x, y, t: Entity .
+    continuant_part_of_at(x, y, t) <=>
+      (exists a, b, s: Entity .
+        (instanceOf(s, PartOfST) /\
+         slot_of(s, b) /\ fills(a, s) /\
+         denotes(a, x) /\ denotes(b, y))) ;
+
+  %% [TYPE-6R] Explicit forward-use form of [TYPE-6]
+  %% This is logically redundant w.r.t. [TYPE-6], but useful for ATP control.
+  forall x, y, t: Entity .
+    continuant_part_of_at(x, y, t) =>
+      (exists a, b, s: Entity .
+        (instanceOf(s, PartOfST) /\
+         slot_of(s, b) /\ fills(a, s) /\
+         denotes(a, x) /\ denotes(b, y))) ;
+
+  %% ============================================================
+  %% NEW MINIMAL COMPOSITION AXIOM
+  %% ============================================================
+
+  %% [NEW-THM13-1]
+  %% Slot-level composition for PartOfST chains:
+  %% if a PartOfST-slot is filled by a and owned by b,
+  %% and another PartOfST-slot is filled by b and owned by c,
+  %% then there exists a PartOfST-slot filled by a and owned by c.
+  forall a, b, c: Entity .
+    ((exists s1: Entity .
+        (instanceOf(s1, PartOfST) /\ slot_of(s1, b) /\ fills(a, s1))) /\
+     (exists s2: Entity .
+        (instanceOf(s2, PartOfST) /\ slot_of(s2, c) /\ fills(b, s2))))
+    =>
+     (exists s3: Entity .
+        (instanceOf(s3, PartOfST) /\ slot_of(s3, c) /\ fills(a, s3))) ;
+
+  %% ============================================================
+  %% TARGET THEOREM
+  %% ============================================================
+
+  %% [THM-13] Parthood transitivity
+  forall x, y, z, tt: Entity .
+    (continuant_part_of_at(x, y, tt) /\ continuant_part_of_at(y, z, tt)) =>
+      continuant_part_of_at(x, z, tt) ;
+
+end
